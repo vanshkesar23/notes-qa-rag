@@ -1,89 +1,422 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Notes Q&A — TF-IDF RAG in your browser</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes Q&amp;A — TF-IDF RAG in your browser</title>
 <meta name="description" content="Ask questions from your own notes. Chunking + TF-IDF + cosine similarity retrieval with citations. No LLM, no server — honest extractive RAG.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0f17;color:#eef2f8}
-a{color:#8ab4ff}button{cursor:pointer;font:inherit}
-.wrap{max-width:1180px;margin:auto;padding:22px 16px 60px}
-header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;padding:26px 0 18px}
-h1{font-size:clamp(30px,5vw,52px);line-height:1.02;margin:0;letter-spacing:-.03em}h1 span{color:#7dd3fc}
-.sub{color:#a8b3c5;max-width:680px;line-height:1.6;margin:12px 0 0}
-.badge{border:1px solid #26344d;background:#111a2b;border-radius:999px;padding:8px 12px;font-size:13px;color:#bcd0ef;white-space:nowrap}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
-.card{background:linear-gradient(180deg,#121b2d,#0e1524);border:1px solid #22314e;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
-.card h2{margin:0 0 6px;font-size:19px}.hint{color:#93a2ba;font-size:13.5px;line-height:1.55;margin:0 0 12px}
-textarea,input[type=text]{width:100%;background:#0a101d;border:1px solid #273754;color:#eef2f8;border-radius:12px;padding:12px;line-height:1.55;outline:none}
-textarea{min-height:220px;resize:vertical}textarea:focus,input:focus{border-color:#38bdf8}
-.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:11px}
-.btn{background:#38bdf8;color:#04121f;border:0;border-radius:11px;padding:11px 15px;font-weight:750}
-.btn2{background:#18253e;color:#dbeafe;border:1px solid #2b4066;border-radius:11px;padding:10px 13px;font-weight:650}
-.btn2:hover,.btn:hover{filter:brightness(1.08)} .danger{color:#fda4af}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
-.stat{background:#0a101d;border:1px solid #22314e;border-radius:12px;padding:11px;text-align:center}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:#8fa0ba;text-transform:uppercase;letter-spacing:.06em}
-.ask{display:flex;gap:9px}.ask input{flex:1}
-.answer{margin-top:14px;background:#0a101d;border:1px solid #22314e;border-radius:14px;padding:15px;line-height:1.7;min-height:96px}
-.answer .empty{color:#8494ad}.cite{display:inline-block;background:#12314a;color:#7dd3fc;border:1px solid #155e85;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;vertical-align:2px}
-.notfound{border-color:#7f1d2d;background:#1c0f16}.notfound b{color:#fda4af}
-.src{margin-top:12px;display:grid;gap:9px}.srcitem{border:1px solid #22314e;border-radius:12px;padding:11px;background:#0d1627}
-.srcitem header{padding:0;align-items:center}.srcitem p{color:#b7c2d6;font-size:13.5px;line-height:1.6;margin:8px 0 0;max-height:96px;overflow:auto}
-.bar{height:7px;background:#1c2a44;border-radius:99px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#a78bfa)}
-.score{font-variant-numeric:tabular-nums;color:#7dd3fc;font-weight:800;font-size:13px}
-label{font-size:13px;color:#a8b3c5}input[type=range]{accent-color:#38bdf8}
-.chunks{display:grid;gap:8px;max-height:420px;overflow:auto;padding-right:4px}
-.chunk{text-align:left;width:100%;background:#0a101d;color:#cbd6e8;border:1px solid #22314e;border-radius:12px;padding:11px;line-height:1.5}
-.chunk b{color:#fff}.chunk small{color:#7dd3fc}.chunk p{margin:5px 0 0;color:#93a2ba;font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.chunk.active{border-color:#38bdf8}
-details{margin-top:16px}summary{cursor:pointer;font-weight:750}details div{color:#aebbd2;line-height:1.7;font-size:14.5px}
-code{background:#0a101d;border:1px solid #22314e;padding:1px 6px;border-radius:6px;color:#bae6fd}
-.q{border:1px solid #22314e;border-radius:14px;padding:14px;margin-top:11px;background:#0a101d}.q p{line-height:1.65;margin:0 0 10px}
-.opt{display:block;width:100%;text-align:left;margin:7px 0;background:#13203a;color:#e2e8f0;border:1px solid #2b4066;border-radius:10px;padding:10px 12px}
-.opt.correct{border-color:#22c55e;background:#0c2418}.opt.wrong{border-color:#f43f5e;background:#2a0f18}
-.hist{font-size:13.5px;color:#a8b3c5;line-height:1.6}.hist li{margin:6px 0}
-footer{color:#71809a;font-size:13px;line-height:1.6;margin-top:22px;text-align:center}
-.drop{border:1.5px dashed #2b4066;border-radius:12px;padding:12px;text-align:center;color:#93a2ba;font-size:13.5px;margin-top:11px}
-.drop.over{border-color:#38bdf8;color:#bae6fd}
-</style></head><body><div class="wrap">
-<header><div><h1>Notes Q&amp;A<br><span>retrieval, not hallucination.</span></h1>
-<p class="sub">Paste your notes, ask a question, get an answer <b>extracted from your own text</b> with chunk citations. If it isn't in your notes, it says so.</p></div>
-<div class="badge">⚡ 100% in-browser · No LLM · No server</div></header>
+:root{
+  --bg:#f5f5f1; --surface:#ffffff; --surface-2:#fafaf7;
+  --ink:#171a18; --ink-2:#3c423e; --muted:#767d77; --faint:#9aa19b;
+  --line:#e4e4dc; --line-strong:#d4d6cc;
+  --accent:#0c6b58; --accent-dark:#095544; --accent-soft:#e7f1ec; --accent-line:#bcd8cc;
+  --danger:#b4233a; --danger-soft:#fdf0f2; --danger-line:#f2c4cc;
+  --ok:#177245; --ok-soft:#eaf5ee; --ok-line:#bfe0cc;
+  --sidebar:#121614; --sidebar-2:#1a1f1c; --sidebar-line:rgba(255,255,255,.10);
+  --sidebar-text:#eef1ee; --sidebar-muted:#9aa69e;
+  --radius:14px; --radius-sm:10px;
+  --shadow:0 1px 2px rgba(23,26,24,.05),0 10px 30px -18px rgba(23,26,24,.22);
+  --shadow-lg:0 1px 2px rgba(23,26,24,.05),0 24px 48px -28px rgba(23,26,24,.30);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+button{cursor:pointer;font:inherit}
+::selection{background:#cfe5da}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono,code{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+code{background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-dark);
+  padding:0 5px;border-radius:5px;font-size:.86em}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-<div class="grid">
-<section class="card"><h2>1 · Your notes</h2><p class="hint">Paste text or upload a <code>.txt</code> file. Notes are split into ~500-word chunks (50-word overlap) and indexed locally. Saved in your browser only (localStorage).</p>
-<input type="text" id="title" placeholder="Notes title — e.g. Biology Unit 3" style="margin-bottom:9px">
-<textarea id="notes" placeholder="Paste your notes here…"></textarea>
-<div class="drop" id="drop">Drop a .txt file here, or <label style="color:#7dd3fc;cursor:pointer;font-weight:700">browse<input type="file" id="file" accept=".txt,text/plain" hidden></label></div>
-<div class="row"><button class="btn" id="indexBtn">Index notes →</button>
-<button class="btn2" id="sampleBtn">Try sample notes</button>
-<button class="btn2 danger" id="clearBtn">Clear</button><span id="status" class="hint" style="margin:0"></span></div>
-<div class="stats"><div class="stat"><b id="sWords">0</b><span>words</span></div><div class="stat"><b id="sChunks">0</b><span>chunks</span></div><div class="stat"><b id="sVocab">0</b><span>vocab terms</span></div><div class="stat"><b id="sPages">0</b><span>~pages</span></div></div>
-<details><summary>How retrieval works (the embedding idea)</summary><div>
-<p>Real RAG systems turn text into <b>embeddings</b> — vectors of numbers where similar meaning = vectors pointing in a similar direction. This app uses the classic, transparent version of that idea: <b>TF-IDF vectors</b>.</p>
-<p>Every chunk becomes a vector over the vocabulary. A word scores high if it appears often in that chunk (<b>TF</b>) but rarely across all chunks (<b>IDF</b>) — so “photosynthesis” matters, “the” doesn't. Your question becomes a vector the same way, and <b>cosine similarity</b> measures the angle between vectors: <code>cos = (A·B) / (|A||B|)</code>, from 0 (unrelated) to 1 (identical direction).</p>
-<p>Top chunks above the threshold are retrieved, and the answer is the most relevant sentences <b>copied from those chunks</b> — extractive, never invented. That's the honest trade-off vs an LLM: no fluent paraphrase, but also no hallucination.</p></div></details>
-</section>
+/* ---------- App shell ---------- */
+.app{display:grid;grid-template-columns:392px minmax(0,1fr);min-height:100vh}
 
-<section class="card"><h2>2 · Ask your notes</h2><p class="hint">Answer = best sentences from the top-3 retrieved chunks, each with its source. Below the similarity threshold, you get an honest “not in your notes”.</p>
-<div class="ask"><input type="text" id="q" placeholder="e.g. Why do plants need sunlight?"><button class="btn" id="askBtn">Ask</button></div>
-<div class="row"><label>Threshold <b id="thrVal">0.06</b></label><input type="range" id="thr" min="0.01" max="0.35" step="0.01" value="0.06" style="flex:1">
-<label>Top chunks <b id="topVal">3</b></label><input type="range" id="topk" min="1" max="5" step="1" value="3"></div>
-<div class="answer" id="answer"><span class="empty">Index some notes, then ask a question. Try the sample notes if you just want to see it work.</span></div>
-<div class="src" id="sources"></div>
-<div id="histWrap" hidden><h2 style="margin-top:18px;font-size:16px">Recent questions</h2><ul class="hist" id="hist"></ul></div>
-</section>
-</div>
+/* ---------- Sidebar ---------- */
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--sidebar);color:var(--sidebar-text);
+  padding:30px 28px 24px;display:flex;flex-direction:column;gap:26px;scrollbar-width:thin}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:38px;height:38px;flex:none;border-radius:10px;background:var(--accent);
+  display:grid;place-items:center;color:#fff}
+.brand-name{font-weight:700;font-size:16px;letter-spacing:-.02em;line-height:1.2}
+.brand-sub{font-size:12px;color:var(--sidebar-muted);line-height:1.35;margin-top:1px}
+.side-section{display:flex;flex-direction:column;gap:12px}
+.side-label{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:700;
+  letter-spacing:.13em;text-transform:uppercase;color:var(--sidebar-muted)}
+.side-label .step{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;
+  border:1px solid var(--sidebar-line);color:var(--sidebar-text);font-size:10.5px;letter-spacing:0}
+.side-label::after{content:"";flex:1;height:1px;background:var(--sidebar-line)}
+.hint{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+.sidebar .hint{color:var(--sidebar-muted)}
+.sidebar code{background:rgba(255,255,255,.07);border-color:var(--sidebar-line);color:#bfe3d4}
 
-<div class="grid" style="margin-top:16px">
-<section class="card"><h2>Chunks</h2><p class="hint">Your notes after chunking. Click a chunk to read it in full. “~Page” assumes ~500 words per page.</p>
-<div class="chunks" id="chunkList"><p class="hint">No chunks yet.</p></div>
-<div class="answer" id="chunkView" hidden></div></section>
+.sidebar input[type=text],.sidebar textarea{width:100%;background:var(--sidebar-2);
+  border:1px solid var(--sidebar-line);color:var(--sidebar-text);border-radius:var(--radius-sm);
+  padding:11px 13px;line-height:1.55;outline:none;font:inherit;font-size:14px;
+  transition:border-color .15s,background .15s}
+.sidebar input[type=text]::placeholder,.sidebar textarea::placeholder{color:#6e7a71}
+.sidebar input[type=text]:focus,.sidebar textarea:focus{border-color:#2e9a7d;background:#1d2420}
+#title{font-weight:600}
+#notes{min-height:248px;resize:vertical;font-size:13.5px}
 
-<section class="card"><h2>3 · Quiz generator</h2><p class="hint">Builds fill-in-the-blank MCQs from your notes: a key sentence with its most distinctive term (highest TF-IDF) blanked out, distractors pulled from other key terms.</p>
-<div class="row" style="margin-top:0"><label>Questions</label><input type="range" id="qn" min="3" max="10" step="1" value="5"><b id="qnVal">5</b>
-<button class="btn" id="quizBtn">Generate quiz</button><span id="quizScore" class="hint" style="margin:0"></span></div>
-<div id="quiz"></div></section>
-</div>
-<footer>Built by <a href="https://github.com/vanshkesar23">vanshkesar23</a> · TF-IDF + cosine similarity, extractive answers with citations · Your notes never leave this browser.</footer>
+.drop{border:1.5px dashed rgba(255,255,255,.22);border-radius:var(--radius-sm);
+  padding:18px 14px;text-align:center;color:var(--sidebar-muted);font-size:13px;line-height:1.6;
+  transition:border-color .15s,background .15s,color .15s}
+.drop svg{display:block;margin:0 auto 7px;color:#7d8a80}
+.drop.over{border-color:#2e9a7d;background:rgba(46,154,125,.10);color:#cdeadd}
+.drop label{color:#5ec8a8;cursor:pointer;font-weight:600}
+.drop label:hover{text-decoration:underline}
+
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:#fff;border:1px solid var(--accent);
+  border-radius:var(--radius-sm);padding:10px 16px;font-weight:600;font-size:14px;line-height:1.2;
+  transition:background .15s,border-color .15s,transform .1s}
+.btn:hover{background:var(--accent-dark);border-color:var(--accent-dark)}
+.btn:active{transform:translateY(1px)}
+.btn2{display:inline-flex;align-items:center;gap:7px;background:transparent;color:var(--ink-2);
+  border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:9px 14px;
+  font-weight:600;font-size:14px;line-height:1.2;transition:background .15s,border-color .15s,color .15s}
+.btn2:hover{background:var(--surface-2);border-color:#bfc2b4}
+.sidebar .btn2{color:var(--sidebar-text);border-color:var(--sidebar-line)}
+.sidebar .btn2:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22)}
+.btn2.danger{color:#e88a97}.btn2.danger:hover{background:rgba(180,35,58,.14);border-color:rgba(232,138,151,.4)}
+#status{font-size:13px;color:#5ec8a8;font-weight:600}
+#status:empty{display:none}
+[hidden]{display:none!important}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--sidebar-line);
+  border:1px solid var(--sidebar-line);border-radius:var(--radius-sm);overflow:hidden}
+.stat{background:var(--sidebar-2);padding:12px 6px 10px;text-align:center}
+.stat b{display:block;font-size:18px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:2px;font-size:10px;line-height:1.35;color:var(--sidebar-muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+
+details{border:1px solid var(--sidebar-line);border-radius:var(--radius-sm);padding:0 14px;background:rgba(255,255,255,.02)}
+summary{cursor:pointer;font-weight:600;font-size:13.5px;padding:13px 0;list-style:none;
+  display:flex;align-items:center;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary svg{flex:none;color:var(--sidebar-muted);transition:transform .18s}
+details[open] summary svg{transform:rotate(180deg)}
+details .details-body{color:var(--sidebar-muted);line-height:1.7;font-size:13.5px;padding-bottom:14px}
+details .details-body p{margin:0 0 10px}details .details-body p:last-child{margin:0}
+details .details-body b{color:var(--sidebar-text)}
+
+.side-footer{margin-top:auto;padding-top:18px;border-top:1px solid var(--sidebar-line);
+  font-size:12.5px;color:var(--sidebar-muted);line-height:1.7}
+.side-footer b{color:var(--sidebar-text);font-weight:600}
+.side-footer a{color:#5ec8a8}
+
+/* ---------- Main ---------- */
+.main{min-width:0;padding:38px 44px 44px}
+.main-inner{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-strong);background:var(--surface);
+  border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+h1{font-size:clamp(30px,4.2vw,44px);line-height:1.08;letter-spacing:-.035em;font-weight:800;margin:8px 0 0}
+h1 .accent{color:var(--accent)}
+.sub{color:var(--muted);max-width:640px;line-height:1.65;margin:12px 0 0;font-size:15.5px}
+.sub b{color:var(--ink-2)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px;box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
+.card-head h2{margin:0;font-size:16.5px;font-weight:700;letter-spacing:-.02em;
+  display:flex;align-items:center;gap:9px}
+.card-head h2 svg{color:var(--accent);flex:none}
+.card-head .hint{margin-top:3px;max-width:620px}
+
+/* Ask composer */
+.composer{padding:8px 8px 8px 20px;display:flex;align-items:center;gap:10px;border-radius:16px;box-shadow:var(--shadow-lg)}
+.composer>svg{color:var(--faint);flex:none}
+.ask{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+#q{flex:1;min-width:0;border:0;background:transparent;outline:none;font:inherit;
+  font-size:16px;color:var(--ink);padding:12px 0}
+#q::placeholder{color:var(--faint)}
+#askBtn{padding:12px 20px;border-radius:11px}
+.controls{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:2px 6px}
+.control{display:flex;align-items:center;gap:10px}
+.control label{font-size:13px;color:var(--muted);font-weight:500;white-space:nowrap}
+.control label b{color:var(--ink);font-variant-numeric:tabular-nums;font-family:"JetBrains Mono",monospace;font-size:12.5px}
+input[type=range]{accent-color:var(--accent);width:130px;cursor:pointer}
+.controls .spacer{flex:1}
+.controls .note{font-size:12.5px;color:var(--faint)}
+
+/* Answer + sources */
+.answer{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:24px;box-shadow:var(--shadow);font-size:16px;line-height:1.78;color:var(--ink-2);min-height:132px}
+.answer b{color:var(--ink)}
+.answer .empty{color:var(--muted)}
+.empty-state{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:16px 10px}
+.empty-state .empty-icon{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);
+  border:1px solid var(--accent-line);display:grid;place-items:center;color:var(--accent);margin-bottom:4px}
+.empty-state .empty-title{font-weight:650;color:var(--ink);font-size:15px}
+.empty-state p{margin:0;color:var(--muted);font-size:13.5px;max-width:420px;line-height:1.6}
+.answer.notfound{border-color:var(--danger-line);background:var(--danger-soft)}
+.answer.notfound b{color:var(--danger)}
+.cite{display:inline-flex;align-items:center;gap:4px;background:var(--accent-soft);color:var(--accent-dark);
+  border:1px solid var(--accent-line);border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:650;
+  vertical-align:2px;white-space:nowrap;letter-spacing:.01em}
+.src{display:grid;gap:12px}
+.src:empty{display:none}
+.src-label{font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--faint)}
+.srcitem{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 18px;box-shadow:var(--shadow)}
+.srcitem header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.srcitem header b{font-size:14px;letter-spacing:-.01em}
+.srcitem p{color:var(--muted);font-size:13.5px;line-height:1.65;margin:10px 0 0;max-height:104px;overflow:auto}
+.score{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums;color:var(--accent-dark);
+  background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:999px;
+  padding:2px 10px;font-weight:600;font-size:12px;white-space:nowrap}
+.bar{height:5px;background:#ecece4;border-radius:99px;overflow:hidden;margin-top:11px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .35s ease}
+
+/* History */
+.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.hist li{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);
+  font-size:14px;color:var(--ink-2)}
+.hist li:last-child{border-bottom:0;padding-bottom:2px}
+.hist li small{color:var(--faint);margin-left:auto;font-size:12px;white-space:nowrap}
+.hist-mark{display:grid;place-items:center;width:20px;height:20px;flex:none;border-radius:50%;
+  font-size:11px;font-weight:700}
+.hist-mark.ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.hist-mark.no{background:var(--danger-soft);color:var(--danger);border:1px solid var(--danger-line)}
+
+/* Chunks + quiz */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.chunks{display:flex;flex-direction:column;gap:9px;max-height:440px;overflow:auto;padding-right:4px;scrollbar-width:thin}
+.chunk{text-align:left;width:100%;background:var(--surface-2);color:var(--ink-2);
+  border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 15px;line-height:1.55;
+  transition:border-color .15s,background .15s}
+.chunk:hover{border-color:var(--line-strong);background:var(--surface)}
+.chunk b{color:var(--ink);font-size:14px}
+.chunk small{color:var(--accent);font-weight:600;font-size:12px;margin-left:4px}
+.chunk p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.6;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.chunk.active{border-color:var(--accent);background:var(--accent-soft)}
+#chunkView{margin-top:14px;min-height:0;font-size:14.5px;box-shadow:none;background:var(--surface-2)}
+#chunkView[hidden]{display:none}
+
+.quiz-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.quiz-controls label{font-size:13px;color:var(--muted);font-weight:500}
+.quiz-controls b{font-variant-numeric:tabular-nums;font-family:"JetBrains Mono",monospace;font-size:13px}
+#quizScore{font-size:13px;color:var(--accent-dark);font-weight:650}
+.q{border:1px solid var(--line);border-radius:var(--radius-sm);padding:16px;margin-top:12px;background:var(--surface-2)}
+.q p{line-height:1.65;margin:0 0 12px;font-size:14.5px;color:var(--ink-2)}
+.q p b{color:var(--ink)}
+.opt{display:block;width:100%;text-align:left;margin:7px 0;background:var(--surface);color:var(--ink-2);
+  border:1px solid var(--line-strong);border-radius:9px;padding:10px 13px;font-size:14px;
+  transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}
+.opt:disabled{cursor:default;opacity:.85}
+.opt.correct{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:650;opacity:1}
+.opt.wrong{border-color:var(--danger);background:var(--danger-soft);color:var(--danger);font-weight:650;opacity:1}
+
+footer{color:var(--faint);font-size:13px;line-height:1.7;text-align:center;padding-top:6px}
+footer b{color:var(--muted);font-weight:600}
+
+/* ---------- Responsive ---------- */
+@media(max-width:1080px){.split{grid-template-columns:1fr}.main{padding:32px 28px 40px}}
+@media(max-width:880px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;padding:24px 20px}
+  #notes{min-height:180px}
+  .main{padding:26px 18px 36px}
+  .composer{padding-left:14px}
+  #q{font-size:15px}
+  .card{padding:18px}
+  .answer{padding:19px;font-size:15.5px}
+  input[type=range]{width:104px}
+}
+@media(max-width:480px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .controls{gap:14px}
+  #askBtn{padding:11px 15px}
+  .srcitem header{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ Sidebar: notes ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Notes Q&amp;A</div>
+        <div class="brand-sub">Retrieval over your own notes</div>
+      </div>
+    </div>
+
+    <section class="side-section" aria-labelledby="notesHeading">
+      <div class="side-label" id="notesHeading"><span class="step">1</span> Your notes</div>
+      <p class="hint">Paste text or upload a <code>.txt</code> file. Notes are split into ~500-word chunks (50-word overlap) and indexed locally. Saved in your browser only (localStorage).</p>
+      <label class="sr-only" for="title">Notes title</label>
+      <input type="text" id="title" placeholder="Notes title — e.g. Biology Unit 3">
+      <label class="sr-only" for="notes">Your notes</label>
+      <textarea id="notes" placeholder="Paste your notes here…"></textarea>
+      <div class="drop" id="drop">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Drop a .txt file here, or <label>browse<input type="file" id="file" accept=".txt,text/plain" hidden></label>
+      </div>
+      <div class="row">
+        <button class="btn" id="indexBtn">Index notes
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+        <button class="btn2" id="sampleBtn">Try sample notes</button>
+        <button class="btn2 danger" id="clearBtn">Clear</button>
+      </div>
+      <span id="status" role="status"></span>
+      <div class="stats">
+        <div class="stat"><b id="sWords">0</b><span>words</span></div>
+        <div class="stat"><b id="sChunks">0</b><span>chunks</span></div>
+        <div class="stat"><b id="sVocab">0</b><span>vocab terms</span></div>
+        <div class="stat"><b id="sPages">0</b><span>~pages</span></div>
+      </div>
+    </section>
+
+    <details>
+      <summary>How retrieval works (the embedding idea)
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
+      <div class="details-body">
+        <p>Real RAG systems turn text into <b>embeddings</b> — vectors of numbers where similar meaning = vectors pointing in a similar direction. This app uses the classic, transparent version of that idea: <b>TF-IDF vectors</b>.</p>
+        <p>Every chunk becomes a vector over the vocabulary. A word scores high if it appears often in that chunk (<b>TF</b>) but rarely across all chunks (<b>IDF</b>) — so “photosynthesis” matters, “the” doesn't. Your question becomes a vector the same way, and <b>cosine similarity</b> measures the angle between vectors: <code>cos = (A·B) / (|A||B|)</code>, from 0 (unrelated) to 1 (identical direction).</p>
+        <p>Top chunks above the threshold are retrieved, and the answer is the most relevant sentences <b>copied from those chunks</b> — extractive, never invented. That's the honest trade-off vs an LLM: no fluent paraphrase, but also no hallucination.</p>
+      </div>
+    </details>
+
+    <div class="side-footer">
+      <b>Built by Vansh Kesar</b><br>
+      <a href="https://github.com/vanshkesar23">github.com/vanshkesar23</a><br>
+      Your notes never leave this browser.
+    </div>
+  </aside>
+
+  <!-- ============ Main: ask / answer / chunks / quiz ============ -->
+  <main class="main">
+    <div class="main-inner">
+      <div>
+        <div class="topbar">
+          <span class="eyebrow">TF-IDF retrieval · Extractive answers</span>
+          <span class="pill"><span class="dot" aria-hidden="true"></span>100% in-browser · No LLM · No server</span>
+        </div>
+        <h1>Retrieval,<br><span class="accent">not hallucination.</span></h1>
+        <p class="sub">Ask a question and get an answer <b>extracted from your own text</b>, with chunk citations for every sentence. If it isn't in your notes, it says so.</p>
+      </div>
+
+      <section aria-labelledby="askHeading">
+        <div class="card composer">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <div class="ask">
+            <label class="sr-only" for="q" id="askHeading">Ask your notes</label>
+            <input type="text" id="q" placeholder="Ask your notes — e.g. Why do plants need sunlight?">
+            <button class="btn" id="askBtn">Ask</button>
+          </div>
+        </div>
+        <div class="controls" style="margin-top:14px">
+          <div class="control">
+            <label for="thr">Similarity threshold <b id="thrVal">0.06</b></label>
+            <input type="range" id="thr" min="0.01" max="0.35" step="0.01" value="0.06">
+          </div>
+          <div class="control">
+            <label for="topk">Top chunks <b id="topVal">3</b></label>
+            <input type="range" id="topk" min="1" max="5" step="1" value="3">
+          </div>
+          <span class="spacer"></span>
+          <span class="note">Below the threshold, you get an honest “not in your notes”.</span>
+        </div>
+      </section>
+
+      <div class="answer" id="answer">
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div class="empty-title">No answer yet</div>
+          <p><span class="empty">Index some notes, then ask a question. Try the sample notes if you just want to see it work.</span></p>
+        </div>
+      </div>
+      <div class="src" id="sources"></div>
+
+      <section class="card" id="histWrap" hidden aria-labelledby="histHeading">
+        <div class="card-head">
+          <div>
+            <h2 id="histHeading">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+              Recent questions
+            </h2>
+          </div>
+        </div>
+        <ul class="hist" id="hist"></ul>
+      </section>
+
+      <div class="split">
+        <section class="card" aria-labelledby="chunksHeading">
+          <div class="card-head">
+            <div>
+              <h2 id="chunksHeading">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                Chunks
+              </h2>
+              <p class="hint">Your notes after chunking. Click a chunk to read it in full. “~Page” assumes ~500 words per page.</p>
+            </div>
+          </div>
+          <div class="chunks" id="chunkList">
+            <div class="empty-state">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </div>
+              <div class="empty-title">No chunks yet</div>
+              <p>Add your notes on the left and index them to see how they are split.</p>
+            </div>
+          </div>
+          <div class="answer" id="chunkView" hidden></div>
+        </section>
+
+        <section class="card" aria-labelledby="quizHeading">
+          <div class="card-head">
+            <div>
+              <h2 id="quizHeading">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                Quiz generator
+              </h2>
+              <p class="hint">Fill-in-the-blank MCQs from your notes: a key sentence with its most distinctive term (highest TF-IDF) blanked out, distractors pulled from other key terms.</p>
+            </div>
+          </div>
+          <div class="quiz-controls">
+            <label for="qn">Questions</label>
+            <input type="range" id="qn" min="3" max="10" step="1" value="5">
+            <b id="qnVal">5</b>
+            <button class="btn" id="quizBtn">Generate quiz</button>
+            <span id="quizScore" role="status"></span>
+          </div>
+          <div id="quiz">
+            <div class="empty-state">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </div>
+              <div class="empty-title">Test yourself</div>
+              <p>Index your notes, then generate a quiz built entirely from your own material.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer>Built by <b>Vansh Kesar</b> · TF-IDF + cosine similarity, extractive answers with citations · Your notes never leave this browser.</footer>
+    </div>
+  </main>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -167,7 +500,7 @@ function ask(){
   history.unshift({q,found:!!hits.length,at:new Date().toLocaleTimeString()});history=history.slice(0,8);renderHist();save();
 }
 function renderHist(){$("histWrap").hidden=!history.length;
-  $("hist").innerHTML=history.map(h=>`<li>${h.found?"✅":"🚫"} ${esc(h.q)} <small>(${h.at})</small></li>`).join("");}
+  $("hist").innerHTML=history.map(h=>`<li>${h.found?'<span class="hist-mark ok">\u2713</span>':'<span class="hist-mark no">\u00d7</span>'} ${esc(h.q)} <small>(${h.at})</small></li>`).join("");}
 function renderChunks(){
   $("chunkList").innerHTML=chunks.length?chunks.map(c=>`<button class="chunk" data-id="${c.id}"><b>Chunk ${c.id}</b> <small>~Page ${c.page} · words ${c.start}–${c.end}</small><p>${esc(c.text)}</p></button>`).join(""):'<p class="hint">No chunks yet.</p>';
   document.querySelectorAll(".chunk").forEach(el=>el.onclick=()=>{
@@ -207,7 +540,7 @@ function makeQuiz(){
     siblings.forEach(b=>{b.disabled=true;if(b.dataset.o===q.answer)b.classList.add("correct")});
     const ok=btn.dataset.o===q.answer;if(!ok)btn.classList.add("wrong");
     answered++;if(ok)correct++;
-    $("quizScore").textContent=`Score: ${correct}/${answered}${answered===qs.length?" — done 🎉":""}`;
+    $("quizScore").textContent=`Score: ${correct}/${answered}${answered===qs.length?" — complete":""}`;
     if(answered===qs.length)save(correct,qs.length);
   });
 }
@@ -226,4 +559,6 @@ function readFile(f){if(!f)return;f.text().then(t=>{$("notes").value=t;if(!$("ti
 $("file").onchange=e=>readFile(e.target.files[0]);
 const drop=$("drop");["dragover","dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.toggle("over",ev==="dragover");if(ev==="drop")readFile(e.dataTransfer.files[0]);}));
 load();
-</script></body></html>
+</script>
+</body>
+</html>
