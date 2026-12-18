@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notes Q&A — TF-IDF RAG in your browser</title>
+<meta name="description" content="Ask questions from your own notes. Chunking + TF-IDF + cosine similarity retrieval with citations. No LLM, no server — honest extractive RAG.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0f17;color:#eef2f8}
+a{color:#8ab4ff}button{cursor:pointer;font:inherit}
+.wrap{max-width:1180px;margin:auto;padding:22px 16px 60px}
+header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;padding:26px 0 18px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.02;margin:0;letter-spacing:-.03em}h1 span{color:#7dd3fc}
+.sub{color:#a8b3c5;max-width:680px;line-height:1.6;margin:12px 0 0}
+.badge{border:1px solid #26344d;background:#111a2b;border-radius:999px;padding:8px 12px;font-size:13px;color:#bcd0ef;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,#121b2d,#0e1524);border:1px solid #22314e;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.card h2{margin:0 0 6px;font-size:19px}.hint{color:#93a2ba;font-size:13.5px;line-height:1.55;margin:0 0 12px}
+textarea,input[type=text]{width:100%;background:#0a101d;border:1px solid #273754;color:#eef2f8;border-radius:12px;padding:12px;line-height:1.55;outline:none}
+textarea{min-height:220px;resize:vertical}textarea:focus,input:focus{border-color:#38bdf8}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:11px}
+.btn{background:#38bdf8;color:#04121f;border:0;border-radius:11px;padding:11px 15px;font-weight:750}
+.btn2{background:#18253e;color:#dbeafe;border:1px solid #2b4066;border-radius:11px;padding:10px 13px;font-weight:650}
+.btn2:hover,.btn:hover{filter:brightness(1.08)} .danger{color:#fda4af}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
+.stat{background:#0a101d;border:1px solid #22314e;border-radius:12px;padding:11px;text-align:center}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:#8fa0ba;text-transform:uppercase;letter-spacing:.06em}
+.ask{display:flex;gap:9px}.ask input{flex:1}
+.answer{margin-top:14px;background:#0a101d;border:1px solid #22314e;border-radius:14px;padding:15px;line-height:1.7;min-height:96px}
+.answer .empty{color:#8494ad}.cite{display:inline-block;background:#12314a;color:#7dd3fc;border:1px solid #155e85;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;vertical-align:2px}
+.notfound{border-color:#7f1d2d;background:#1c0f16}.notfound b{color:#fda4af}
+.src{margin-top:12px;display:grid;gap:9px}.srcitem{border:1px solid #22314e;border-radius:12px;padding:11px;background:#0d1627}
+.srcitem header{padding:0;align-items:center}.srcitem p{color:#b7c2d6;font-size:13.5px;line-height:1.6;margin:8px 0 0;max-height:96px;overflow:auto}
+.bar{height:7px;background:#1c2a44;border-radius:99px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#a78bfa)}
+.score{font-variant-numeric:tabular-nums;color:#7dd3fc;font-weight:800;font-size:13px}
+label{font-size:13px;color:#a8b3c5}input[type=range]{accent-color:#38bdf8}
+.chunks{display:grid;gap:8px;max-height:420px;overflow:auto;padding-right:4px}
+.chunk{text-align:left;width:100%;background:#0a101d;color:#cbd6e8;border:1px solid #22314e;border-radius:12px;padding:11px;line-height:1.5}
+.chunk b{color:#fff}.chunk small{color:#7dd3fc}.chunk p{margin:5px 0 0;color:#93a2ba;font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.chunk.active{border-color:#38bdf8}
+details{margin-top:16px}summary{cursor:pointer;font-weight:750}details div{color:#aebbd2;line-height:1.7;font-size:14.5px}
+code{background:#0a101d;border:1px solid #22314e;padding:1px 6px;border-radius:6px;color:#bae6fd}
+.q{border:1px solid #22314e;border-radius:14px;padding:14px;margin-top:11px;background:#0a101d}.q p{line-height:1.65;margin:0 0 10px}
+.opt{display:block;width:100%;text-align:left;margin:7px 0;background:#13203a;color:#e2e8f0;border:1px solid #2b4066;border-radius:10px;padding:10px 12px}
+.opt.correct{border-color:#22c55e;background:#0c2418}.opt.wrong{border-color:#f43f5e;background:#2a0f18}
+.hist{font-size:13.5px;color:#a8b3c5;line-height:1.6}.hist li{margin:6px 0}
+footer{color:#71809a;font-size:13px;line-height:1.6;margin-top:22px;text-align:center}
+.drop{border:1.5px dashed #2b4066;border-radius:12px;padding:12px;text-align:center;color:#93a2ba;font-size:13.5px;margin-top:11px}
+.drop.over{border-color:#38bdf8;color:#bae6fd}
+</style></head><body><div class="wrap">
+<header><div><h1>Notes Q&amp;A<br><span>retrieval, not hallucination.</span></h1>
+<p class="sub">Paste your notes, ask a question, get an answer <b>extracted from your own text</b> with chunk citations. If it isn't in your notes, it says so.</p></div>
+<div class="badge">⚡ 100% in-browser · No LLM · No server</div></header>
+
+<div class="grid">
+<section class="card"><h2>1 · Your notes</h2><p class="hint">Paste text or upload a <code>.txt</code> file. Notes are split into ~500-word chunks (50-word overlap) and indexed locally. Saved in your browser only (localStorage).</p>
+<input type="text" id="title" placeholder="Notes title — e.g. Biology Unit 3" style="margin-bottom:9px">
+<textarea id="notes" placeholder="Paste your notes here…"></textarea>
+<div class="drop" id="drop">Drop a .txt file here, or <label style="color:#7dd3fc;cursor:pointer;font-weight:700">browse<input type="file" id="file" accept=".txt,text/plain" hidden></label></div>
+<div class="row"><button class="btn" id="indexBtn">Index notes →</button>
+<button class="btn2" id="sampleBtn">Try sample notes</button>
+<button class="btn2 danger" id="clearBtn">Clear</button><span id="status" class="hint" style="margin:0"></span></div>
+<div class="stats"><div class="stat"><b id="sWords">0</b><span>words</span></div><div class="stat"><b id="sChunks">0</b><span>chunks</span></div><div class="stat"><b id="sVocab">0</b><span>vocab terms</span></div><div class="stat"><b id="sPages">0</b><span>~pages</span></div></div>
+<details><summary>How retrieval works (the embedding idea)</summary><div>
+<p>Real RAG systems turn text into <b>embeddings</b> — vectors of numbers where similar meaning = vectors pointing in a similar direction. This app uses the classic, transparent version of that idea: <b>TF-IDF vectors</b>.</p>
+<p>Every chunk becomes a vector over the vocabulary. A word scores high if it appears often in that chunk (<b>TF</b>) but rarely across all chunks (<b>IDF</b>) — so “photosynthesis” matters, “the” doesn't. Your question becomes a vector the same way, and <b>cosine similarity</b> measures the angle between vectors: <code>cos = (A·B) / (|A||B|)</code>, from 0 (unrelated) to 1 (identical direction).</p>
+<p>Top chunks above the threshold are retrieved, and the answer is the most relevant sentences <b>copied from those chunks</b> — extractive, never invented. That's the honest trade-off vs an LLM: no fluent paraphrase, but also no hallucination.</p></div></details>
+</section>
+
+<section class="card"><h2>2 · Ask your notes</h2><p class="hint">Answer = best sentences from the top-3 retrieved chunks, each with its source. Below the similarity threshold, you get an honest “not in your notes”.</p>
+<div class="ask"><input type="text" id="q" placeholder="e.g. Why do plants need sunlight?"><button class="btn" id="askBtn">Ask</button></div>
+<div class="row"><label>Threshold <b id="thrVal">0.06</b></label><input type="range" id="thr" min="0.01" max="0.35" step="0.01" value="0.06" style="flex:1">
+<label>Top chunks <b id="topVal">3</b></label><input type="range" id="topk" min="1" max="5" step="1" value="3"></div>
+<div class="answer" id="answer"><span class="empty">Index some notes, then ask a question. Try the sample notes if you just want to see it work.</span></div>
+<div class="src" id="sources"></div>
+<div id="histWrap" hidden><h2 style="margin-top:18px;font-size:16px">Recent questions</h2><ul class="hist" id="hist"></ul></div>
+</section>
+</div>
+
+<div class="grid" style="margin-top:16px">
+<section class="card"><h2>Chunks</h2><p class="hint">Your notes after chunking. Click a chunk to read it in full. “~Page” assumes ~500 words per page.</p>
+<div class="chunks" id="chunkList"><p class="hint">No chunks yet.</p></div>
+<div class="answer" id="chunkView" hidden></div></section>
+
+<section class="card"><h2>3 · Quiz generator</h2><p class="hint">Builds fill-in-the-blank MCQs from your notes: a key sentence with its most distinctive term (highest TF-IDF) blanked out, distractors pulled from other key terms.</p>
+<div class="row" style="margin-top:0"><label>Questions</label><input type="range" id="qn" min="3" max="10" step="1" value="5"><b id="qnVal">5</b>
+<button class="btn" id="quizBtn">Generate quiz</button><span id="quizScore" class="hint" style="margin:0"></span></div>
+<div id="quiz"></div></section>
+</div>
+<footer>Built by <a href="https://github.com/vanshkesar23">vanshkesar23</a> · TF-IDF + cosine similarity, extractive answers with citations · Your notes never leave this browser.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const STOP=new Set("the a an and or of to in is are was were be been being for on with as by at from that this it its into not no yes if then than so such can could should would may might will shall do does did done have has had having i you he she we they me him her us them my your his our their what which who whom when where why how all any both each few more most other some only own same too very just also about over under again once here there".split(" "));
+const stem=w=>w.replace(/(ingly|edly|ing|edly|ed|ies|es|s)$/,"").length>=3?w.replace(/(ingly|edly|ing|ed|ies|es|s)$/,""):w;
+const tokenize=t=>(t.toLowerCase().match(/[a-z0-9][a-z0-9'-]*/g)||[]).map(stem).filter(w=>w.length>2&&!STOP.has(w));
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sentences=t=>(t.replace(/\s+/g," ").match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g)||[]).map(s=>s.trim()).filter(s=>s.split(/\s+/).length>=5);
+
+let chunks=[],idf=new Map(),vocab=new Set(),history=[],displayTerm=new Map();
+const SAMPLE=`Photosynthesis is the process by which green plants convert sunlight, water and carbon dioxide into glucose and oxygen. It takes place mainly in the leaves, inside organelles called chloroplasts. The green pigment chlorophyll absorbs light energy, mostly from the blue and red parts of the spectrum, which is why leaves appear green.
+Photosynthesis happens in two stages. The light-dependent reactions occur in the thylakoid membranes and split water molecules, releasing oxygen and producing ATP and NADPH. The Calvin cycle, also called the light-independent stage, takes place in the stroma and uses ATP and NADPH to fix carbon dioxide into sugar.
+Several factors affect the rate of photosynthesis. Increasing light intensity increases the rate until another factor becomes limiting. Carbon dioxide concentration and temperature also matter: enzymes in the Calvin cycle work fastest at moderate temperatures and denature when it gets too hot.
+Cellular respiration is almost the reverse process. In mitochondria, glucose is broken down with oxygen to release energy as ATP, producing carbon dioxide and water. Aerobic respiration yields far more ATP per glucose molecule than anaerobic respiration, which in muscles produces lactic acid and in yeast produces ethanol.
+The relationship between photosynthesis and respiration keeps atmospheric oxygen and carbon dioxide roughly balanced. Plants photosynthesise only in light but respire all the time, day and night. At the compensation point, the rate of photosynthesis exactly equals the rate of respiration, so there is no net gas exchange.`;
+
+function chunkText(text,size=500,overlap=50){
+  const words=text.trim().split(/\s+/).filter(Boolean),out=[];
+  if(!words.length)return out;
+  for(let i=0;i<words.length;i+=size-overlap){
+    const slice=words.slice(i,i+size);
+    out.push({id:out.length+1,text:slice.join(" "),start:i+1,end:i+slice.length,page:Math.floor(i/500)+1});
+    if(i+size>=words.length)break;
+  }return out;
+}
+function buildIndex(){
+  const text=$("notes").value.trim();
+  chunks=chunkText(text); vocab=new Set(); idf=new Map();
+  const df=new Map();
+  displayTerm=new Map();(text.match(/[A-Za-z][A-Za-z'-]{3,}/g)||[]).forEach(w=>{const k=stem(w.toLowerCase());if(!displayTerm.has(k))displayTerm.set(k,w.toLowerCase())});
+  chunks.forEach(c=>{c.tokens=tokenize(c.text);c.tf=new Map();
+    c.tokens.forEach(w=>{c.tf.set(w,(c.tf.get(w)||0)+1);vocab.add(w)});
+    [...c.tf.keys()].forEach(w=>df.set(w,(df.get(w)||0)+1));});
+  df.forEach((d,w)=>idf.set(w,Math.log((chunks.length+1)/(d+1))+1));
+  chunks.forEach(c=>{c.vec=new Map();let norm=0;
+    c.tf.forEach((n,w)=>{const v=(1+Math.log(n))*idf.get(w);c.vec.set(w,v);norm+=v*v});
+    c.norm=Math.sqrt(norm)||1;});
+  const words=text?text.split(/\s+/).filter(Boolean).length:0;
+  $("sWords").textContent=words.toLocaleString();$("sChunks").textContent=chunks.length;
+  $("sVocab").textContent=vocab.size.toLocaleString();$("sPages").textContent=chunks.length?chunks[chunks.length-1].page:0;
+  $("status").textContent=chunks.length?`Indexed ${chunks.length} chunk(s) ✓`:"";
+  renderChunks();save();
+}
+function queryVector(q){
+  const tf=new Map();tokenize(q).forEach(w=>tf.set(w,(tf.get(w)||0)+1));
+  const vec=new Map();let norm=0,known=0;
+  tf.forEach((n,w)=>{if(idf.has(w)){known++;const v=(1+Math.log(n))*idf.get(w);vec.set(w,v);norm+=v*v}});
+  return{vec,norm:Math.sqrt(norm)||1,known,terms:[...tf.keys()]};
+}
+function retrieve(q){
+  const {vec,norm,known,terms}=queryVector(q);
+  const scored=chunks.map(c=>{let dot=0;vec.forEach((v,w)=>{if(c.vec.has(w))dot+=v*c.vec.get(w)});
+    return{chunk:c,score:dot/(norm*c.norm)}}).sort((a,b)=>b.score-a.score);
+  return{scored,known,terms};
+}
+function bestSentences(chunk,qTerms,n=2){
+  return sentences(chunk.text).map(s=>{const toks=new Set(tokenize(s));
+    const hits=qTerms.filter(t=>toks.has(t)).reduce((a,t)=>a+(idf.get(t)||0),0);
+    return{s,hits}}).filter(x=>x.hits>0).sort((a,b)=>b.hits-a.hits).slice(0,n).map(x=>x.s);
+}
+function ask(){
+  const q=$("q").value.trim(),box=$("answer"),src=$("sources");src.innerHTML="";
+  if(!chunks.length){box.className="answer";box.innerHTML='<span class="empty">Index your notes first (step 1).</span>';return}
+  if(!q)return;
+  const thr=parseFloat($("thr").value),topk=parseInt($("topk").value);
+  const {scored,known,terms}=retrieve(q);
+  const hits=scored.filter(r=>r.score>=thr).slice(0,topk);
+  if(!known||!hits.length){
+    box.className="answer notfound";
+    box.innerHTML=`<b>Not in your notes.</b><br>Best match scored <b>${scored[0]?scored[0].score.toFixed(3):"0.000"}</b>, below your threshold of ${thr.toFixed(2)}${known?"":", and none of the question's key words appear in the notes at all"}. I'm not going to invent an answer — add notes covering this, or lower the threshold if you think it's there.`;
+  }else{
+    box.className="answer";
+    const parts=[];
+    hits.forEach(({chunk})=>bestSentences(chunk,terms,2).forEach(s=>
+      parts.push(`${esc(s)} <span class="cite">Chunk ${chunk.id} · ~p.${chunk.page}</span>`)));
+    box.innerHTML=parts.length?parts.join("<br><br>"):"Relevant chunk found, but no single sentence matched the question words — read the source below.";
+    src.innerHTML=hits.map(({chunk,score})=>`<div class="srcitem"><header><b>Chunk ${chunk.id} · ~Page ${chunk.page}</b><span class="score">cosine ${score.toFixed(3)}</span></header>
+      <div class="bar"><i style="width:${Math.min(100,score*100)}%"></i></div>
+      <p>${esc(chunk.text.slice(0,600))}${chunk.text.length>600?"…":""}</p></div>`).join("");
+  }
+  history.unshift({q,found:!!hits.length,at:new Date().toLocaleTimeString()});history=history.slice(0,8);renderHist();save();
+}
+function renderHist(){$("histWrap").hidden=!history.length;
+  $("hist").innerHTML=history.map(h=>`<li>${h.found?"✅":"🚫"} ${esc(h.q)} <small>(${h.at})</small></li>`).join("");}
+function renderChunks(){
+  $("chunkList").innerHTML=chunks.length?chunks.map(c=>`<button class="chunk" data-id="${c.id}"><b>Chunk ${c.id}</b> <small>~Page ${c.page} · words ${c.start}–${c.end}</small><p>${esc(c.text)}</p></button>`).join(""):'<p class="hint">No chunks yet.</p>';
+  document.querySelectorAll(".chunk").forEach(el=>el.onclick=()=>{
+    document.querySelectorAll(".chunk").forEach(x=>x.classList.remove("active"));el.classList.add("active");
+    const c=chunks[+el.dataset.id-1],v=$("chunkView");v.hidden=false;
+    v.innerHTML=`<b>Chunk ${c.id} · ~Page ${c.page} · words ${c.start}–${c.end}</b><br><br>${esc(c.text)}`;});
+}
+/* Quiz: blank out each sentence's most distinctive term */
+function keyTerms(){
+  const best=new Map();
+  chunks.forEach(c=>c.vec.forEach((v,w)=>{if(w.length>3&&(!best.has(w)||v>best.get(w)))best.set(w,v)}));
+  return[...best.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+}
+function makeQuiz(){
+  const box=$("quiz");$("quizScore").textContent="";
+  if(!chunks.length){box.innerHTML='<p class="hint">Index your notes first.</p>';return}
+  const terms=keyTerms(),want=parseInt($("qn").value),qs=[],used=new Set();
+  const pool=chunks.flatMap(c=>sentences(c.text).map(s=>({s,c}))).sort(()=>Math.random()-.5);
+  for(const{s,c}of pool){
+    if(qs.length>=want)break;
+    const words=s.match(/[A-Za-z][A-Za-z'-]{3,}/g)||[];
+    const cand=words.map(w=>({w,key:stem(w.toLowerCase())})).filter(x=>terms.includes(x.key)&&!used.has(x.key))
+      .sort((a,b)=>terms.indexOf(a.key)-terms.indexOf(b.key))[0];
+    if(!cand)continue;used.add(cand.key);
+    const distractors=terms.filter(t=>t!==cand.key).sort(()=>Math.random()-.5).slice(0,3).map(t=>displayTerm.get(t)||t);
+    if(distractors.length<3)continue;
+    const options=[cand.w.toLowerCase(),...distractors].sort(()=>Math.random()-.5);
+    qs.push({text:s.replace(new RegExp("\\b"+cand.w+"\\b"),"_____"),answer:cand.w.toLowerCase(),options,chunk:c.id,page:c.page});
+  }
+  if(!qs.length){box.innerHTML='<p class="hint">Notes too short to build a quiz — add more text.</p>';return}
+  let answered=0,correct=0;
+  box.innerHTML=qs.map((q,i)=>`<div class="q"><p><b>Q${i+1}.</b> ${esc(q.text)} <span class="cite">Chunk ${q.chunk} · ~p.${q.page}</span></p>
+    ${q.options.map(o=>`<button class="opt" data-q="${i}" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`).join("");
+  box.querySelectorAll(".opt").forEach(btn=>btn.onclick=()=>{
+    const q=qs[+btn.dataset.q],siblings=box.querySelectorAll(`.opt[data-q="${btn.dataset.q}"]`);
+    if([...siblings].some(b=>b.disabled))return;
+    siblings.forEach(b=>{b.disabled=true;if(b.dataset.o===q.answer)b.classList.add("correct")});
+    const ok=btn.dataset.o===q.answer;if(!ok)btn.classList.add("wrong");
+    answered++;if(ok)correct++;
+    $("quizScore").textContent=`Score: ${correct}/${answered}${answered===qs.length?" — done 🎉":""}`;
+    if(answered===qs.length)save(correct,qs.length);
+  });
+}
+function save(qs,qt){try{localStorage.setItem("notes-qa-rag",JSON.stringify({title:$("title").value,notes:$("notes").value,history,lastQuiz:qs!==undefined?{qs,qt}:JSON.parse(localStorage.getItem("notes-qa-rag")||"{}").lastQuiz}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem("notes-qa-rag")||"null");if(!d)return;
+  $("title").value=d.title||"";$("notes").value=d.notes||"";history=d.history||[];renderHist();
+  if(d.notes)buildIndex();}catch(e){}}
+$("indexBtn").onclick=buildIndex;$("askBtn").onclick=ask;$("quizBtn").onclick=makeQuiz;
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter")ask()});
+$("sampleBtn").onclick=()=>{$("title").value="Biology — Photosynthesis & Respiration (sample)";$("notes").value=SAMPLE;buildIndex();$("q").value="What factors affect the rate of photosynthesis?";ask();};
+$("clearBtn").onclick=()=>{$("notes").value="";$("title").value="";history=[];renderHist();localStorage.removeItem("notes-qa-rag");buildIndex();$("answer").innerHTML='<span class="empty">Cleared.</span>';$("sources").innerHTML="";$("quiz").innerHTML="";};
+$("thr").oninput=e=>$("thrVal").textContent=(+e.target.value).toFixed(2);
+$("topk").oninput=e=>$("topVal").textContent=e.target.value;
+$("qn").oninput=e=>$("qnVal").textContent=e.target.value;
+function readFile(f){if(!f)return;f.text().then(t=>{$("notes").value=t;if(!$("title").value)$("title").value=f.name.replace(/\.txt$/i,"");buildIndex();});}
+$("file").onchange=e=>readFile(e.target.files[0]);
+const drop=$("drop");["dragover","dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.toggle("over",ev==="dragover");if(ev==="drop")readFile(e.dataTransfer.files[0]);}));
+load();
+</script></body></html>
